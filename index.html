@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Mall Floor Plan</title>
+    <script src="https://unpkg.com/konva@9/konva.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+background: linear-gradient(90deg, #cfff71 0%, #03390f 100%);
+
+
+            color: rgb(1, 1, 1);
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            justify-content: center;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+        
+        #canvas-container {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: white;
+        }
+        
+        .controls {
+            padding: 15px;
+            text-align: center;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        button {
+            padding: 8px 16px;
+            margin: 0 5px;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Factory ground floor</h1>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #e74c3c;"></div>
+                <span>Main Entrances</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ff6b6b;"></div>
+                <span>Fire Extinguishers</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #3498db;"></div>
+                <span>Elevators</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #95a5a6;"></div>
+                <span>Stairs</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #9b59b6;"></div>
+                <span>Restrooms</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #2ecc71;"></div>
+                <span>Stores</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #f39c12;"></div>
+                <span>Food Court</span>
+            </div>
+        </div>
+        
+        <div id="canvas-container">
+            <div id="stage-container"></div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="zoomIn()">Zoom In</button>
+            <button onclick="zoomOut()">Zoom Out</button>
+            <button onclick="resetView()">Reset View</button>
+        </div>
+    </div>
+
+    <script>
+        let stage, layer;
+        let labelsVisible = true;
+        let currentScale = 1;
+
+        function initFloorPlan() {
+            // Create stage
+            stage = new Konva.Stage({
+                container: 'stage-container',
+                width: 800,
+                height: 600,
+                draggable: true
+            });
+
+            layer = new Konva.Layer();
+
+            // Mall outline
+            const mallOutline = new Konva.Rect({
+                x: 50,
+                y: 50,
+                width: 700,
+                height: 500,
+                fill: '#ecf0f1',
+                stroke: '#34495e',
+                strokeWidth: 3
+            });
+            layer.add(mallOutline);
+
+            // Central corridor
+            const corridor = new Konva.Rect({
+                x: 150,
+                y: 200,
+                width: 500,
+                height: 100,
+                fill: '#bdc3c7',
+                stroke: '#7f8c8d',
+                strokeWidth: 1
+            });
+            layer.add(corridor);
+
+            // Stores
+            createStores();
+            
+            // Food court
+            createFoodCourt();
+            
+            // Main entrances
+            createMainEntrances();
+            
+            // Fire extinguishers
+            createFireExtinguishers();
+            
+            // Stairs
+            createStairs();
+            
+            // Elevators
+            createElevators();
+            
+            // Restrooms
+            createRestrooms();
+
+            stage.add(layer);
+        }
+
+        function createStores() {
+            const stores = [
+                {x: 150, y: 80, width: 160, height: 80, name: 'Parts Dept.'},
+                {x: 480, y: 80, width: 250, height: 80, name: 'Service'},                
+                {x: 80, y: 350, width: 250, height: 80, name: 'Sales'},
+                {x: 340, y: 350, width: 100, height: 80, name: 'Tools'},
+                {x: 460, y: 350, width: 120, height: 80, name: 'Staff room'},
+                {x: 600, y: 350, width: 120, height: 80, name: 'Reception'}
+            ];
+
+            stores.forEach(store => {
+                const storeRect = new Konva.Rect({
+                    x: store.x,
+                    y: store.y,
+                    width: store.width,
+                    height: store.height,
+                    fill: '#2ecc71',
+                    stroke: '#27ae60',
+                    strokeWidth: 1,
+                    cornerRadius: 3
+                });
+                layer.add(storeRect);
+
+                const storeLabel = new Konva.Text({
+                    x: store.x + 5,
+                    y: store.y + store.height/2 - 8,
+                    text: store.name,
+                    fontSize: 12,
+                    fontFamily: 'Arial',
+                    fill: 'white',
+                    fontStyle: 'bold'
+                });
+                storeLabel.id('label');
+                layer.add(storeLabel);
+            });
+        }
+
+        function createFoodCourt() {
+            const foodCourt = new Konva.Rect({
+                x: 550,
+                y: 200,
+                width: 150,
+                height: 100,
+                fill: '#f39c12',
+                stroke: '#e67e22',
+                strokeWidth: 2,
+                cornerRadius: 5
+            });
+            layer.add(foodCourt);
+
+            const foodLabel = new Konva.Text({
+                x: 580,
+                y: 240,
+                text: 'FOOD\nCOURT',
+                fontSize: 14,
+                fontFamily: 'Arial',
+                fill: 'white',
+                fontStyle: 'bold',
+                align: 'center'
+            });
+            foodLabel.id('label');
+            layer.add(foodLabel);
+        }
+
+        function createMainEntrances() {
+            const entrances = [
+                {x: 25, y: 230, width: 25, height: 70, label: 'MAIN\nENTRANCE', labelX: 5, labelY: 205},
+                {x: 360, y: 25, width: 80, height: 25, label: 'NORTH ENTRANCE', labelX: 330, labelY: 5}            ];
+
+            entrances.forEach(entrance => {
+                const entranceRect = new Konva.Rect({
+                    x: entrance.x,
+                    y: entrance.y,
+                    width: entrance.width,
+                    height: entrance.height,
+                    fill: '#e74c3c',
+                    stroke: '#c0392b',
+                    strokeWidth: 2
+                });
+                layer.add(entranceRect);
+
+                const entranceLabel = new Konva.Text({
+                    x: entrance.labelX,
+                    y: entrance.labelY,
+                    text: entrance.label,
+                    fontSize: 10,
+                    fontFamily: 'Arial',
+                    fill: '#c0392b',
+                    fontStyle: 'bold',
+                    align: 'center'
+                });
+                entranceLabel.id('label');
+                layer.add(entranceLabel);
+            });
+        }
+
+        function createFireExtinguishers() {
+            const extinguishers = [
+                {x: 120, y: 180}, {x: 280, y: 180}, {x: 450, y: 180}, {x: 620, y: 180},
+                {x: 120, y: 320}, {x: 280, y: 320}, {x: 450, y: 320}, {x: 620, y: 320},
+                {x: 70, y: 250}, {x: 720, y: 250}
+            ];
+
+            extinguishers.forEach((ext, index) => {
+                const extinguisher = new Konva.Circle({
+                    x: ext.x,
+                    y: ext.y,
+                    radius: 8,
+                    fill: '#ff6b6b',
+                    stroke: '#e55656',
+                    strokeWidth: 2
+                });
+                layer.add(extinguisher);
+
+                const extSymbol = new Konva.Text({
+                    x: ext.x - 4,
+                    y: ext.y - 6,
+                    text: 'FE',
+                    fontSize: 8,
+                    fontFamily: 'Arial',
+                    fill: 'white',
+                    fontStyle: 'bold'
+                });
+                extSymbol.id('label');
+                layer.add(extSymbol);
+
+                // Tooltip on hover
+                extinguisher.on('mouseenter', function() {
+                    document.body.style.cursor = 'pointer';
+                    this.fill('#ff5252');
+                    layer.draw();
+                });
+
+                extinguisher.on('mouseleave', function() {
+                    document.body.style.cursor = 'default';
+                    this.fill('#ff6b6b');
+                    layer.draw();
+                });
+            });
+        }
+
+        function createStairs() {
+            const stairs = [
+                {x: 100, y: 460, width: 40, height: 60},
+                {x: 660, y: 460, width: 40, height: 60}
+            ];
+
+            stairs.forEach(stair => {
+                const stairRect = new Konva.Rect({
+                    x: stair.x,
+                    y: stair.y,
+                    width: stair.width,
+                    height: stair.height,
+                    fill: '#95a5a6',
+                    stroke: '#7f8c8d',
+                    strokeWidth: 2,
+                    cornerRadius: 3
+                });
+                layer.add(stairRect);
+
+                // Stair lines
+                for(let i = 1; i < 6; i++) {
+                    const line = new Konva.Line({
+                        points: [stair.x + 5, stair.y + (i * 10), stair.x + stair.width - 5, stair.y + (i * 10)],
+                        stroke: '#34495e',
+                        strokeWidth: 1
+                    });
+                    layer.add(line);
+                }
+
+                const stairLabel = new Konva.Text({
+                    x: stair.x + 5,
+                    y: stair.y + stair.height + 5,
+                    text: 'STAIRS',
+                    fontSize: 10,
+                    fontFamily: 'Arial',
+                    fill: '#34495e',
+                    fontStyle: 'bold'
+                });
+                stairLabel.id('label');
+                layer.add(stairLabel);
+            });
+        }
+
+        function createElevators() {
+            const elevators = [
+                {x: 160, y: 460, width: 30, height: 40},
+                {x: 610, y: 460, width: 30, height: 40}
+            ];
+
+            elevators.forEach(elevator => {
+                const elevatorRect = new Konva.Rect({
+                    x: elevator.x,
+                    y: elevator.y,
+                    width: elevator.width,
+                    height: elevator.height,
+                    fill: '#3498db',
+                    stroke: '#2980b9',
+                    strokeWidth: 2,
+                    cornerRadius: 3
+                });
+                layer.add(elevatorRect);
+
+                // Elevator doors
+                const door1 = new Konva.Line({
+                    points: [elevator.x + 7, elevator.y + 5, elevator.x + 7, elevator.y + elevator.height - 5],
+                    stroke: '#2c3e50',
+                    strokeWidth: 2
+                });
+                layer.add(door1);
+
+                const door2 = new Konva.Line({
+                    points: [elevator.x + elevator.width - 7, elevator.y + 5, elevator.x + elevator.width - 7, elevator.y + elevator.height - 5],
+                    stroke: '#2c3e50',
+                    strokeWidth: 2
+                });
+                layer.add(door2);
+
+                const elevatorLabel = new Konva.Text({
+                    x: elevator.x - 5,
+                    y: elevator.y + elevator.height + 5,
+                    text: 'ELEVATOR',
+                    fontSize: 9,
+                    fontFamily: 'Arial',
+                    fill: '#2980b9',
+                    fontStyle: 'bold'
+                });
+                elevatorLabel.id('label');
+                layer.add(elevatorLabel);
+            });
+        }
+
+        function createRestrooms() {
+            const restrooms = [
+                {x: 330, y: 450, width: 60, height: 40, type: 'MEN'},
+                {x: 400, y: 450, width: 60, height: 40, type: 'WOMEN'},
+                {x: 330, y: 90, width: 60, height: 40, type: 'MEN'},
+                {x: 400, y: 90, width: 60, height: 40, type: 'WOMEN'}
+            ];
+
+            restrooms.forEach(restroom => {
+                const restroomRect = new Konva.Rect({
+                    x: restroom.x,
+                    y: restroom.y,
+                    width: restroom.width,
+                    height: restroom.height,
+                    fill: '#9b59b6',
+                    stroke: '#8e44ad',
+                    strokeWidth: 2,
+                    cornerRadius: 3
+                });
+                layer.add(restroomRect);
+
+                const restroomLabel = new Konva.Text({
+                    x: restroom.x + 10,
+                    y: restroom.y + 15,
+                    text: restroom.type,
+                    fontSize: 12,
+                    fontFamily: 'Arial',
+                    fill: 'white',
+                    fontStyle: 'bold'
+                });
+                restroomLabel.id('label');
+                layer.add(restroomLabel);
+
+            });
+        }
+
+        // Add information kiosk
+        function createInfoKiosk() {
+            const kiosk = new Konva.Circle({
+                x: 400,
+                y: 250,
+                radius: 15,
+                fill: '#e67e22',
+                stroke: '#d35400',
+                strokeWidth: 2
+            });
+            layer.add(kiosk);
+
+            const kioskLabel = new Konva.Text({
+                x: 385,
+                y: 270,
+                text: 'INFO',
+                fontSize: 10,
+                fontFamily: 'Arial',
+                fill: '#d35400',
+                fontStyle: 'bold'
+            });
+            kioskLabel.id('label');
+            layer.add(kioskLabel);
+        }
+
+        function createEmergencyExits() {
+            const exits = [
+                {x: 250, y: 50, width: 70, height: 15},
+                {x: 490, y: 50, width: 70, height: 15},
+                {x: 250, y: 535, width: 70, height: 15},
+                {x: 490, y: 535, width: 70, height: 15}
+            ];
+
+            exits.forEach(exit => {
+                const exitRect = new Konva.Rect({
+                    x: exit.x,
+                    y: exit.y,
+                    width: exit.width,
+                    height: exit.height,
+                    fill: '#e74c3c',
+                    stroke: '#c0392b',
+                    strokeWidth: 1
+                });
+                layer.add(exitRect);
+
+                const exitLabel = new Konva.Text({
+                    x: exit.x + 10,
+                    y: exit.y + 2,
+                    text: 'EMERGENCY',
+                    fontSize: 8,
+                    fontFamily: 'Arial',
+                    fill: 'white',
+                    fontStyle: 'bold'
+                });
+                exitLabel.id('label');
+                layer.add(exitLabel);
+            });
+        }
+
+        // Control functions
+        function zoomIn() {
+            currentScale *= 1.2;
+            stage.scale({ x: currentScale, y: currentScale });
+            stage.batchDraw();
+        }
+
+        function zoomOut() {
+            currentScale /= 1.2;
+            stage.scale({ x: currentScale, y: currentScale });
+            stage.batchDraw();
+        }
+
+        function resetView() {
+            currentScale = 1;
+            stage.scale({ x: 1, y: 1 });
+            stage.position({ x: 0, y: 0 });
+            stage.batchDraw();
+        }
+
+
+        // Add interactivity
+        function addInteractivity() {
+            layer.on('click', function(e) {
+                const clickedShape = e.target;
+                if (clickedShape !== stage && clickedShape.fill) {
+                    // Create highlight effect
+                    const originalFill = clickedShape.fill();
+                    clickedShape.fill('#ffeb3b');
+                    layer.draw();
+                    
+                    setTimeout(() => {
+                        clickedShape.fill(originalFill);
+                        layer.draw();
+                    }, 500);
+                }
+            });
+
+            // Mouse wheel zoom
+            stage.on('wheel', (e) => {
+                e.evt.preventDefault();
+                const scaleBy = 1.05;
+                const stage = e.target.getStage();
+                const pointer = stage.getPointerPosition();
+                const mousePointTo = {
+                    x: (pointer.x - stage.x()) / stage.scaleX(),
+                    y: (pointer.y - stage.y()) / stage.scaleY(),
+                };
+
+                let direction = e.evt.deltaY > 0 ? -1 : 1;
+                if (e.evt.ctrlKey) {
+                    direction = -direction;
+                }
+
+                const newScale = direction > 0 ? stage.scaleX() * scaleBy : stage.scaleX() / scaleBy;
+                
+                if (newScale > 0.3 && newScale < 3) {
+                    currentScale = newScale;
+                    stage.scale({ x: newScale, y: newScale });
+
+                    const newPos = {
+                        x: pointer.x - mousePointTo.x * newScale,
+                        y: pointer.y - mousePointTo.y * newScale,
+                    };
+                    stage.position(newPos);
+                    stage.batchDraw();
+                }
+            });
+        }
+
+        // Initialize everything
+        window.onload = function() {
+            initFloorPlan();
+            createInfoKiosk();
+            createEmergencyExits();
+            addInteractivity();
+        };
+    </script>
+</body>
+</html>
